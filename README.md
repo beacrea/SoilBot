@@ -165,28 +165,43 @@ What no simulator covers: soil physics, the 5 V pull-up problem the level shifte
 
 ## Development
 
+Everything has a `make` target, so any build system can run it:
+
 | Command | What |
 |---|---|
-| `python tools/profiles.py lint [--fix]` / `generate` / `check` | plant library |
-| `python -m unittest discover -s tools -p 'test_*.py'` | library + importer tests |
-| `g++ -std=c++17 -Wall -Wextra -Werror -I src -I generated tests/native/test_bands.cpp -o /tmp/t && /tmp/t` | logic tests (also `test_zones.cpp`) |
-| `python tools/check_config.py` | zone/pin rules |
-| `python tools/check_sim_portability.py` | Wokwi/Velxio subset |
-| `esphome compile sim/soilbot-host.yaml && python -m unittest discover -s tests/e2e -p 'test_*.py'` | end-to-end on the host sim |
+| `make setup` | install Python deps (`tools/requirements.txt`) |
+| `make check` | plant lint, `generated/` fresh, zone/pin rules, Wokwi/Velxio portability |
+| `make test` | Python tests + native C++ tests (`tests/native`) |
+| `make config` | `esphome config` for device, host-sim and hardware-sim configs |
+| `make e2e` | build the host sim + end-to-end tests |
+| `make firmware` | compile ESP32-S3 device and hardware-sim firmware |
+| `make hwsim` | Wokwi hardware-sim scenarios (see below) |
+| `make ci` | all of the above in order; `hwsim` reuses the firmware from `firmware` |
 
-CI (`.github/workflows/ci.yml`) runs all of the above, compiles the ESP32-S3 firmware (artifacts attached to each run), and runs the hardware-sim scenarios when a `WOKWI_CLI_TOKEN` repository secret is set. Layout and conventions for contributors and coding agents: [AGENTS.md](AGENTS.md).
+Plant library commands (`python tools/profiles.py lint [--fix] | generate | check | list`) are covered under [Plant library](#plant-library).
 
-### Enabling the hardware-sim job (Wokwi token)
+GitHub Actions (`.github/workflows/ci.yml`) runs everything except `hwsim` and attaches the firmware images (`firmware.factory.bin` for USB, `soilbot.bin` for OTA) to each run. The hardware-sim scenarios run in your own builds instead. Layout and conventions for contributors and coding agents: [AGENTS.md](AGENTS.md).
 
-Without a token the `Hardware sim` jobs pass with a "skipped" notice. To turn them on:
+### Hardware-sim in your builds (Wokwi)
 
-1. Sign in at [wokwi.com](https://wokwi.com) and open the [CI dashboard](https://wokwi.com/dashboard/ci). Create a CI token and copy it (it's shown once).
-2. Add it to the repo as a secret named exactly `WOKWI_CLI_TOKEN`, either way:
-   - **Web:** GitHub → *Settings* → *Secrets and variables* → *Actions* → *New repository secret*.
-   - **CLI:** `gh secret set WOKWI_CLI_TOKEN --repo beacrea/SoilBot` (paste the token when prompted, so it stays out of your shell history).
-3. Re-run the latest CI run (*Actions* → run → *Re-run all jobs*) or push a commit. The `Hardware sim (bands)` and `Hardware sim (zones)` jobs now boot the firmware in Wokwi and run `sim/hw/scenarios/*.scenario.yaml`; `lcd-great.png` is saved from the `bands` scenario.
+`make hwsim` (which calls [`scripts/hwsim.sh`](scripts/hwsim.sh)) compiles `sim/hw/soilbot-hwsim.yaml`, boots the image in Wokwi and runs every `sim/hw/scenarios/*.scenario.yaml`. It writes results to `build/hwsim/`: `junit.xml` for your CI's test report, plus each scenario's CLI log, serial log and screenshots (e.g. `bands-lcd-great.png`). Exit codes: `0` passed, `1` a scenario failed or timed out, `2` setup problem (missing token, CLI or image).
 
-Notes: secrets aren't exposed to workflows triggered from forks, so PRs from forks skip these jobs. To run locally instead, install [`wokwi-cli`](https://docs.wokwi.com/wokwi-ci/getting-started), `export WOKWI_CLI_TOKEN=...`, then `esphome compile sim/hw/soilbot-hwsim.yaml && wokwi-cli sim/hw --scenario scenarios/bands.scenario.yaml`. Switching to Velxio is the same flow with a `VELXIO_CLI_TOKEN` secret and `velxio/velxio-ci-action@v1` (paid plan required).
+**One-time setup**
+1. Sign in at [wokwi.com](https://wokwi.com), open the [CI dashboard](https://wokwi.com/dashboard/ci), create a CI token and copy it (it's shown once).
+2. Store it in **your build system's secret store** and expose it to the job as the environment variable `WOKWI_CLI_TOKEN`. Don't commit it and don't echo it in build logs.
+3. Give build agents the toolchain, either way:
+   - **Docker (recommended):** `docker build -f docker/hwsim.Dockerfile -t soilbot-ci .` gives you Python deps, `make`, `g++` and a pinned `wokwi-cli` release. Run with `docker run --rm -e WOKWI_CLI_TOKEN -v "$PWD:/src" -w /src soilbot-ci make hwsim`, and mount a volume at `/root/.cache/esphome` so the ESP-IDF toolchain is downloaded once.
+   - **Bare agents:** `make setup`, then put the `wokwi-cli` binary from [its releases](https://github.com/wokwi/wokwi-cli/releases) on `PATH` (or point `WOKWI_CLI` at it).
+4. Agents need outbound HTTPS to `wokwi.com` (simulation) plus, for the firmware build, `github.com` and `dl.espressif.com` (ESP-IDF toolchain).
+
+**Pipeline step** (pseudo-config; adapt to your system):
+```sh
+make firmware                     # or reuse an image from an earlier stage:
+HWSIM_SKIP_BUILD=1 make hwsim     # needs WOKWI_CLI_TOKEN in the environment
+# publish build/hwsim/junit.xml as test results, build/hwsim/* as artifacts
+```
+
+Options: `make hwsim` runs all scenarios; `scripts/hwsim.sh bands` runs one. `HWSIM_TIMEOUT_MS` sets the per-scenario budget (default 120000). `HWSIM_ALLOW_SKIP=1` exits 0 when no token is present, for builds of untrusted branches that shouldn't see the secret. Velxio CI reads the same `sim/hw` files; switching runners means replacing the `wokwi-cli` call in `scripts/hwsim.sh` with `velxio-cli` (needs a paid Velxio plan).
 
 ## Home Assistant (optional)
 

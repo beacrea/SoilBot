@@ -21,7 +21,8 @@ Ownership: **ESPHome YAML owns hardware**, **`src/soilbot/*.h` owns logic** (pur
 | `tools/profiles.py` | `lint [--fix]`, `generate`, `check`, `list`, `import-openplantbook` |
 | `tools/check_config.py`, `tools/check_sim_portability.py` | zone/pin rules; Wokwi/Velxio subset |
 | `sim/soilbot-host.yaml` + `tools/sim_dashboard.py` | ESPHome host build + browser GUI |
-| `sim/hw/` | Wokwi/Velxio hardware-sim assets |
+| `sim/hw/` | Wokwi/Velxio hardware-sim assets; run by `scripts/hwsim.sh` (`make hwsim`) |
+| `Makefile`, `scripts/`, `docker/hwsim.Dockerfile` | build-system-agnostic entry points + toolchain image |
 | `tests/native`, `tests/e2e`, `tools/test_profiles.py` | C++, host-sim, Python tests |
 | `legacy/v1/SoilBot/` | original 2019 RedBoard sketch (kept flashable) |
 
@@ -37,6 +38,8 @@ cp -n secrets.example.yaml secrets.yaml
 esphome config soilbot.yaml            # also sim/soilbot-host.yaml, sim/hw/soilbot-hwsim.yaml
 esphome compile sim/soilbot-host.yaml && python -m unittest discover -s tests/e2e -p 'test_*.py'
 esphome compile soilbot.yaml           # needs dl.espressif.com; may be blocked in sandboxes (CI runs it)
+make ci                                # all of the above; `make help` lists targets
+make hwsim                             # Wokwi scenarios: needs WOKWI_CLI_TOKEN + wokwi-cli; runs in our own builds, NOT GitHub Actions
 ```
 
 ## Done means

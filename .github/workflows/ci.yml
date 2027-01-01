@@ -63,6 +63,7 @@ jobs:
         with:
           path: ~/.cache/esphome
           key: esphome-idf-${{ hashFiles('tools/requirements.txt') }}
+      # Hardware-sim scenarios (Wokwi) run in our own builds via `make hwsim`, not here.
       - name: Compile device + hardware-sim firmware
         run: |
           cp secrets.example.yaml secrets.yaml
@@ -71,46 +72,10 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: firmware
+          # ESP-IDF builds land in .esphome/build/<name>/build/. factory = full flash image
+          # (USB), <name>.bin = app image (OTA upload).
           path: |
-            .esphome/build/soilbot/.pioenvs/soilbot/firmware.factory.bin
-            .esphome/build/soilbot/.pioenvs/soilbot/firmware.ota.bin
-            sim/hw/.esphome/build/soilbot-hwsim/.pioenvs/soilbot-hwsim/firmware.factory.bin
+            .esphome/build/soilbot/build/firmware.factory.bin
+            .esphome/build/soilbot/build/soilbot.bin
+            sim/hw/.esphome/build/soilbot-hwsim/build/firmware.factory.bin
           if-no-files-found: error
-
-  hardware-sim:
-    name: Hardware sim (${{ matrix.scenario }})
-    runs-on: ubuntu-latest
-    needs: firmware
-    strategy:
-      fail-fast: false
-      matrix:
-        scenario: [bands, zones]
-    env:
-      # Optional: add a WOKWI_CLI_TOKEN repo secret to enable. To switch runners to Velxio CI,
-      # use velxio/velxio-ci-action@v1 with VELXIO_CLI_TOKEN and `path: sim/hw` (same files).
-      WOKWI_CLI_TOKEN: ${{ secrets.WOKWI_CLI_TOKEN }}
-    steps:
-      - name: Skip without token
-        if: env.WOKWI_CLI_TOKEN == ''
-        run: echo "::notice::WOKWI_CLI_TOKEN not set; hardware-sim scenarios skipped"
-      - uses: actions/checkout@v4
-        if: env.WOKWI_CLI_TOKEN != ''
-      - uses: actions/download-artifact@v4
-        if: env.WOKWI_CLI_TOKEN != ''
-        with:
-          name: firmware
-          path: /tmp/fw
-      - name: Place firmware where wokwi.toml expects it
-        if: env.WOKWI_CLI_TOKEN != ''
-        run: |
-          dest=sim/hw/.esphome/build/soilbot-hwsim/.pioenvs/soilbot-hwsim
-          mkdir -p "$dest"
-          cp /tmp/fw/sim/hw/.esphome/build/soilbot-hwsim/.pioenvs/soilbot-hwsim/firmware.factory.bin "$dest/"
-      - uses: wokwi/wokwi-ci-action@v1
-        if: env.WOKWI_CLI_TOKEN != ''
-        with:
-          token: ${{ secrets.WOKWI_CLI_TOKEN }}
-          path: /sim/hw
-          timeout: 120000
-          scenario: scenarios/${{ matrix.scenario }}.scenario.yaml
-          fail_text: "Guru Meditation"
