@@ -176,6 +176,18 @@ What no simulator covers: soil physics, the 5 V pull-up problem the level shifte
 
 CI (`.github/workflows/ci.yml`) runs all of the above, compiles the ESP32-S3 firmware (artifacts attached to each run), and runs the hardware-sim scenarios when a `WOKWI_CLI_TOKEN` repository secret is set. Layout and conventions for contributors and coding agents: [AGENTS.md](AGENTS.md).
 
+### Enabling the hardware-sim job (Wokwi token)
+
+Without a token the `Hardware sim` jobs pass with a "skipped" notice. To turn them on:
+
+1. Sign in at [wokwi.com](https://wokwi.com) and open the [CI dashboard](https://wokwi.com/dashboard/ci). Create a CI token and copy it (it's shown once).
+2. Add it to the repo as a secret named exactly `WOKWI_CLI_TOKEN`, either way:
+   - **Web:** GitHub → *Settings* → *Secrets and variables* → *Actions* → *New repository secret*.
+   - **CLI:** `gh secret set WOKWI_CLI_TOKEN --repo beacrea/SoilBot` (paste the token when prompted, so it stays out of your shell history).
+3. Re-run the latest CI run (*Actions* → run → *Re-run all jobs*) or push a commit. The `Hardware sim (bands)` and `Hardware sim (zones)` jobs now boot the firmware in Wokwi and run `sim/hw/scenarios/*.scenario.yaml`; `lcd-great.png` is saved from the `bands` scenario.
+
+Notes: secrets aren't exposed to workflows triggered from forks, so PRs from forks skip these jobs. To run locally instead, install [`wokwi-cli`](https://docs.wokwi.com/wokwi-ci/getting-started), `export WOKWI_CLI_TOKEN=...`, then `esphome compile sim/hw/soilbot-hwsim.yaml && wokwi-cli sim/hw --scenario scenarios/bands.scenario.yaml`. Switching to Velxio is the same flow with a `VELXIO_CLI_TOKEN` secret and `velxio/velxio-ci-action@v1` (paid plan required).
+
 ## Home Assistant (optional)
 
 SoilBot runs standalone. To add it to Home Assistant, add to `packages/network.yaml`:
