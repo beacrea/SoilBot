@@ -98,12 +98,12 @@ text_sensor:
       const float pct = soilbot::to_percent(mv, id(${zone_id}_dry_mv).state, id(${zone_id}_wet_mv).state);
       const auto band = soilbot::classify(pct, plant);
       soilbot::registry().publish(${zone_index}, "${zone_id}", plant, mv, pct);
-      // Log only on band/plant change. Stable, grep-able format: Wokwi/Velxio
-      // scenarios and the e2e tests match on it. (Each zone's lambda has its own statics.)
+      // Log only on band/plant change. Format "z1 GREAT Pothos 1650mV 75%": zone + band
+      // first so Wokwi/Velxio wait-serial (plain substring) can match "z1 GREAT". (Each zone's lambda has its own statics.)
       static soilbot::Band last_band = soilbot::Band::UNKNOWN;
       static const soilbot::PlantProfile *last_plant = nullptr;
       if (band != last_band || &plant != last_plant) {
-        ESP_LOGI("soilbot", "${zone_id} %s %.0fmV %.0f%% %s", plant.name, mv, pct, soilbot::band_code(band));
+        ESP_LOGI("soilbot", "${zone_id} %s %s %.0fmV %.0f%%", soilbot::band_code(band), plant.name, mv, pct);
         last_band = band;
         last_plant = &plant;
       }

@@ -144,7 +144,7 @@ class TestLcdMirrorAndLogs(SimTestCase):
         await s.set_number("Zone 1 SIM sensor mV", MV_GREAT)
         await s.wait_eq("Zone 1 status", "Doing great")
         await asyncio.sleep(0.5)
-        self.assertIn("z1 Default 1650mV 75% GREAT", self.proc.log())
+        self.assertIn("z1 GREAT Default 1650mV 75%", self.proc.log())
 
 
 class TestSafety(SimTestCase):

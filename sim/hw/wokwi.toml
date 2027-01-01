@@ -1,0 +1,5 @@
+# Read by Wokwi and, unchanged, by Velxio CI. Keep `firmware` (merged image);
+# never add `elf`: Velxio refuses ELF for ESP32. tools/check_sim_portability.py enforces this.
+[wokwi]
+version = 1
+firmware = ".esphome/build/soilbot-hwsim/.pioenvs/soilbot-hwsim/firmware.factory.bin"

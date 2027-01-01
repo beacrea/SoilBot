@@ -1,0 +1,30 @@
+# Hardware-simulator build: the real ESP32-S3 firmware minus networking (Velxio CI
+# runs have no network; Wokwi doesn't need it). Build: esphome compile sim/hw/soilbot-hwsim.yaml
+# Then run sim/hw in Wokwi (VS Code extension or wokwi-cli) or Velxio CI.
+substitutions:
+  root: "../.."
+
+esphome:
+  name: soilbot-hwsim
+
+packages:
+  common: !include ../../packages/common.yaml
+  hardware: !include ../../packages/hardware.yaml
+
+  zone1: !include
+    file: ../../packages/zone.yaml
+    vars: {zone_id: z1, zone_index: 0, zone_name: "Zone 1"}
+  zone1_source: !include
+    file: ../../packages/zone-source-adc.yaml
+    vars: {zone_id: z1, zone_name: "Zone 1", adc_pin: GPIO1}
+
+  zone2: !include
+    file: ../../packages/zone.yaml
+    vars: {zone_id: z2, zone_index: 1, zone_name: "Zone 2"}
+  zone2_source: !include
+    file: ../../packages/zone-source-adc.yaml
+    vars: {zone_id: z2, zone_name: "Zone 2", adc_pin: GPIO2}
+
+# Simulators attach their serial monitor to UART0 (the S3 default is USB-Serial-JTAG).
+logger:
+  hardware_uart: UART0

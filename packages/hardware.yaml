@@ -1,33 +1,9 @@
-# ESP32-S3 hardware: wifi, web UI, OTA, I2C 20x4 LCD.
+# ESP32-S3 board + I2C 20x4 LCD (no networking: see network.yaml).
 # Pins: I2C on GPIO17/18 keeps all of ADC1 (GPIO1-10) free for sensors.
 esp32:
   board: esp32-s3-devkitc-1
   framework:
     type: esp-idf
-
-wifi:
-  ssid: !secret wifi_ssid
-  password: !secret wifi_password
-  ap:
-    ssid: "SoilBot Fallback"
-    password: !secret fallback_ap_password
-
-captive_portal:
-
-ota:
-  - platform: esphome
-    password: !secret ota_password
-
-web_server:
-  version: 3
-  port: 80
-  auth:
-    type: digest
-    username: admin
-    password: !secret web_password
-
-# No `api:` on purpose: without a Home Assistant client it reboots the device
-# every 15 min. See README "Home Assistant" to enable it.
 
 i2c:
   sda: GPIO17

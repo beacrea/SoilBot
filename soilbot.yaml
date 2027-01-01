@@ -10,7 +10,8 @@ esphome:
 
 packages:
   common: !include packages/common.yaml
-  device: !include packages/device.yaml
+  hardware: !include packages/hardware.yaml
+  network: !include packages/network.yaml
 
   zone1: !include
     file: packages/zone.yaml
