@@ -295,7 +295,7 @@ def build_plant(detail: dict, plant_id: str | None = None) -> dict:
     if not (0 <= mn <= 100 and 0 <= mx <= 100):
         raise ValueError(f"record '{pid}' has out-of-range soil moisture {mn}..{mx}")
     wet, happy, thirsty = map_bands(mn, mx)
-    name = display.title()[:16].rstrip() or "Plant"
+    name = re.sub(r"[^A-Za-z0-9 .'()&+/-]", "", display.title())[:16].strip() or "Plant"
     aliases: list[str] = []
     raw_alias = detail.get("alias") or ""
     for a in re.split(r"[,;/]", str(raw_alias)):

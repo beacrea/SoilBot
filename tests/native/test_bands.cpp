@@ -50,28 +50,38 @@ static void test_every_plant_boundaries() {
     const PlantProfile &p = PLANTS[i];
     CHECK(p.too_wet_above > p.happy_above && p.happy_above > p.thirsty_above);
     CHECK_BAND(100.0f, p, TOO_WET);
-    CHECK_BAND(p.too_wet_above + 0.1f, p, TOO_WET);
+    // classify() rounds first: x.4 stays in the lower band, x.5+ moves up.
+    CHECK_BAND(p.too_wet_above + 0.5f, p, TOO_WET);
+    CHECK_BAND(p.too_wet_above + 0.4f, p, GREAT);
     CHECK_BAND(p.too_wet_above, p, GREAT);
-    CHECK_BAND(p.happy_above + 0.1f, p, GREAT);
-    CHECK_BAND(p.happy_above, p, NEED_WATER);
-    CHECK_BAND(p.thirsty_above + 0.1f, p, NEED_WATER);
-    CHECK_BAND(p.thirsty_above, p, DRY);
+    CHECK_BAND(p.happy_above + 0.5f, p, GREAT);
+    CHECK_BAND(p.happy_above + 0.4f, p, NEED_WATER);
+    CHECK_BAND(p.thirsty_above + 0.5f, p, NEED_WATER);
+    CHECK_BAND(p.thirsty_above + 0.4f, p, DRY);
     CHECK_BAND(0.0f, p, DRY);
     CHECK(std::strlen(p.name) <= 16);
+    CHECK(std::strpbrk(p.name, "~*^#@$") == nullptr);  // reserved LCD-mirror glyph stand-ins
   }
 }
 
 // v1 sketch semantics (raw 0-1023, bands 870/652/500) survive as the default
-// plant on a 0-1000 resistive calibration (652 -> 650, within ADC noise).
+// plant on a 0-1000 resistive calibration. Bands now resolve at whole %, i.e.
+// 10 raw counts, so edges move by < 5 counts (and 652 -> 650): within ADC noise.
 static void test_v1_regression() {
   const PlantProfile *d = find_by_hash(PLANTS, PLANT_COUNT, plant_hash(DEFAULT_PLANT_ID));
   CHECK(d != nullptr);
   if (!d) return;
   struct { float raw; Band want; } cases[] = {
-      {1023, Band::TOO_WET}, {871, Band::TOO_WET}, {870, Band::GREAT}, {653, Band::GREAT},
-      {650, Band::NEED_WATER}, {501, Band::NEED_WATER}, {500, Band::DRY}, {0, Band::DRY},
+      {1023, Band::TOO_WET}, {876, Band::TOO_WET}, {870, Band::GREAT}, {656, Band::GREAT},
+      {650, Band::NEED_WATER}, {506, Band::NEED_WATER}, {500, Band::DRY}, {0, Band::DRY},
   };
   for (auto &c : cases) CHECK(classify(to_percent(c.raw, 0, 1000), *d) == c.want);
+}
+
+// Float noise at an exact boundary must not flip the band (60.00001 % shows as 60 %).
+static void test_boundary_float_noise() {
+  const PlantProfile &pothos = *find_by_hash(PLANTS, PLANT_COUNT, plant_hash("pothos"));  // 85/60/40
+  CHECK(classify(to_percent(1860, 2700, 1300), pothos) == Band::NEED_WATER);
 }
 
 static void test_lookup_and_hash() {
@@ -97,6 +107,7 @@ int main() {
   test_to_percent_uncalibrated();
   test_every_plant_boundaries();
   test_v1_regression();
+  test_boundary_float_noise();
   test_lookup_and_hash();
   test_band_text_fits_lcd();
   std::printf("%d checks, %d failures\n", checks, failures);

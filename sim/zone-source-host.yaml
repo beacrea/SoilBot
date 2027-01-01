@@ -1,0 +1,24 @@
+# Moisture source for the host simulator: a web-UI slider stands in for the ADC.
+# vars: zone_id, zone_name
+number:
+  - platform: template
+    id: ${zone_id}_sim_mv
+    name: "${zone_name} SIM sensor mV"
+    icon: mdi:tune-vertical
+    mode: slider
+    min_value: 0
+    max_value: 3300
+    step: 10
+    unit_of_measurement: mV
+    optimistic: true
+    initial_value: 2700
+
+sensor:
+  - platform: template
+    id: ${zone_id}_mv
+    name: "${zone_name} sensor"
+    unit_of_measurement: mV
+    accuracy_decimals: 0
+    entity_category: diagnostic
+    update_interval: 1s
+    lambda: return id(${zone_id}_sim_mv).state;

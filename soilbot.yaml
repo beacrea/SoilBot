@@ -1,0 +1,27 @@
+# SoilBot device config (ESP32-S3). Build & flash: esphome run soilbot.yaml
+# Add a zone: copy a zone pair below, bump zone_id/zone_index, pick a free ADC1 pin.
+# Then check pins: python tools/check_config.py
+substitutions:
+  root: "."
+
+esphome:
+  name: soilbot
+  friendly_name: SoilBot
+
+packages:
+  common: !include packages/common.yaml
+  device: !include packages/device.yaml
+
+  zone1: !include
+    file: packages/zone.yaml
+    vars: {zone_id: z1, zone_index: 0, zone_name: "Zone 1"}
+  zone1_source: !include
+    file: packages/zone-source-adc.yaml
+    vars: {zone_id: z1, zone_name: "Zone 1", adc_pin: GPIO1}
+
+  zone2: !include
+    file: packages/zone.yaml
+    vars: {zone_id: z2, zone_index: 1, zone_name: "Zone 2"}
+  zone2_source: !include
+    file: packages/zone-source-adc.yaml
+    vars: {zone_id: z2, zone_name: "Zone 2", adc_pin: GPIO2}

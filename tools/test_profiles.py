@@ -53,6 +53,7 @@ class TestLint(LibraryTestCase):
             "narrow_gap": "bands need >= 5 % gaps",
             "long_name": "is too long",
             "non_ascii": "does not match",
+            "reserved_char": "does not match",
             "extra_key": "Additional properties are not allowed",
             "id_mismatch": "must match file name",
             "dup_alias": "alias 'devil's ivy' also claimed by",
@@ -176,7 +177,7 @@ class TestOpenPlantbook(LibraryTestCase):
 
     def test_sanitizes_untrusted_text(self):
         d = P.build_plant(json.loads((FIX / "opb" / "detail_unicode.json").read_text()))
-        self.assertRegex(d["name"], r"^[ -~]{1,16}$")
+        self.assertRegex(d["name"], r"^[A-Za-z0-9 .'()&+/-]{1,16}$")
         self.assertRegex(d["id"], r"^[a-z][a-z0-9_]{0,23}$")
         self.assertEqual(d["category"], "succulent")
 

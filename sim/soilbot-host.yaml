@@ -1,0 +1,40 @@
+# SoilBot host simulator: the real zone logic compiled for Linux, no hardware.
+#   esphome run sim/soilbot-host.yaml            (starts the sim, API on :6053)
+#   python tools/sim_dashboard.py                ->  http://localhost:8080
+# Drag the "SIM sensor mV" sliders; capacitive sensors read LOWER when wetter.
+substitutions:
+  root: ".."
+
+esphome:
+  name: soilbot-sim
+  friendly_name: SoilBot Sim
+
+host:
+
+# Persist restore_value entities quickly so restart tests don't wait a minute.
+preferences:
+  flash_write_interval: 2s
+
+# web_server isn't available on the host platform; the native API is.
+# tools/sim_dashboard.py turns it into a browser GUI, tests/e2e drive it directly.
+api:
+  port: 6053
+  reboot_timeout: 0s
+
+packages:
+  common: !include ../packages/common.yaml
+  lcd: !include lcd-mirror.yaml
+
+  zone1: !include
+    file: ../packages/zone.yaml
+    vars: {zone_id: z1, zone_index: 0, zone_name: "Zone 1"}
+  zone1_source: !include
+    file: zone-source-host.yaml
+    vars: {zone_id: z1, zone_name: "Zone 1"}
+
+  zone2: !include
+    file: ../packages/zone.yaml
+    vars: {zone_id: z2, zone_index: 1, zone_name: "Zone 2"}
+  zone2_source: !include
+    file: zone-source-host.yaml
+    vars: {zone_id: z2, zone_name: "Zone 2"}

@@ -1,0 +1,35 @@
+# Host-sim stand-in for the 20x4 LCD: the same soilbot::render_lcd() output,
+# glyphs swapped for ASCII (~ drop, * flower, ^ glass, # bone, @ heart, $ sun), one text sensor per row.
+text_sensor:
+  - platform: template
+    id: lcd_row_1
+    name: "LCD row 1"
+    update_interval: 1s
+    lambda: |-
+      char rows[soilbot::LCD_ROWS][soilbot::LCD_COLS + 1];
+      soilbot::render_lcd(soilbot::registry(), rows, true);
+      return std::string(rows[0]);
+  - platform: template
+    id: lcd_row_2
+    name: "LCD row 2"
+    update_interval: 1s
+    lambda: |-
+      char rows[soilbot::LCD_ROWS][soilbot::LCD_COLS + 1];
+      soilbot::render_lcd(soilbot::registry(), rows, true);
+      return std::string(rows[1]);
+  - platform: template
+    id: lcd_row_3
+    name: "LCD row 3"
+    update_interval: 1s
+    lambda: |-
+      char rows[soilbot::LCD_ROWS][soilbot::LCD_COLS + 1];
+      soilbot::render_lcd(soilbot::registry(), rows, true);
+      return std::string(rows[2]);
+  - platform: template
+    id: lcd_row_4
+    name: "LCD row 4"
+    update_interval: 1s
+    lambda: |-
+      char rows[soilbot::LCD_ROWS][soilbot::LCD_COLS + 1];
+      soilbot::render_lcd(soilbot::registry(), rows, true);
+      return std::string(rows[3]);

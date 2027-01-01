@@ -35,8 +35,11 @@ inline float to_percent(float mv, float dry_mv, float wet_mv) {
   return pct < 0.0f ? 0.0f : (pct > 100.0f ? 100.0f : pct);
 }
 
+// Bands are decided on the whole-number % the user sees, so the LCD never shows
+// "60%" next to a band that only applies above 60.
 inline Band classify(float pct, const PlantProfile &p) {
   if (std::isnan(pct)) return Band::UNKNOWN;
+  pct = std::round(pct);
   if (pct > p.too_wet_above) return Band::TOO_WET;
   if (pct > p.happy_above) return Band::GREAT;
   if (pct > p.thirsty_above) return Band::NEED_WATER;

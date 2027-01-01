@@ -1,0 +1,15 @@
+# Shared by the device build (soilbot.yaml) and the host simulator (sim/soilbot-host.yaml).
+# Needs substitution: root (path from the top-level yaml to the repo root).
+esphome:
+  includes:
+    - ${root}/src/soilbot
+    - ${root}/generated/plants.h
+
+logger:
+  level: INFO
+
+# LCD / LCD-mirror page rotation: one zone per page.
+interval:
+  - interval: 5s
+    then:
+      - lambda: soilbot::registry().next_page();

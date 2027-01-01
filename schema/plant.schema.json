@@ -17,11 +17,11 @@
       "pattern": "^[a-z][a-z0-9_]{0,23}$"
     },
     "name": {
-      "description": "Display name on the 20x4 LCD. Printable ASCII only (the HD44780 ROM has no UTF-8), max 16 chars.",
+      "description": "Display name on the 20x4 LCD, max 16 chars. Letters, digits, spaces and . ' - ( ) & + / only: the HD44780 ROM has no UTF-8, and symbols like ~ * ^ # @ $ are reserved as glyph stand-ins in the LCD mirror.",
       "type": "string",
       "minLength": 1,
       "maxLength": 16,
-      "pattern": "^[ -~]+$"
+      "pattern": "^[A-Za-z0-9 .'()&+/-]+$"
     },
     "scientificName": {
       "description": "Botanical name, for humans and for matching OpenPlantbook records.",
