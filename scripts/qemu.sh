@@ -40,12 +40,18 @@ if [[ ! -x "$QEMU_BIN" ]]; then
   echo "$QEMU_SHA256  $tarball" | sha256sum -c --quiet || die "QEMU download checksum mismatch"
   tar -xf "$tarball" -C "$QEMU_DIR" && rm "$tarball"
 fi
-if ldd "$QEMU_BIN" | grep -q "libslirp.so.0 => not found"; then
-  if [[ $EUID -eq 0 ]] && command -v apt-get >/dev/null; then
-    apt-get install -y -qq libslirp0 >/dev/null || { apt-get update -qq && apt-get install -y -qq libslirp0 >/dev/null; }
-  else
-    die "QEMU needs libslirp0 (Debian/Ubuntu: sudo apt-get install libslirp0)"
+# Runtime libraries per Espressif's QEMU docs (Debian/Ubuntu package names).
+QEMU_DEPS=(libgcrypt20 libglib2.0-0 libpixman-1-0 libsdl2-2.0-0 libslirp0)
+missing_libs() { ldd "$QEMU_BIN" | awk '/not found/ {print $1}'; }
+if [[ -n "$(missing_libs)" ]]; then
+  SUDO=""
+  if [[ $EUID -ne 0 ]] && command -v sudo >/dev/null; then SUDO="sudo -n"; fi
+  if command -v apt-get >/dev/null && { [[ $EUID -eq 0 ]] || [[ -n "$SUDO" ]]; }; then
+    echo "qemu: installing runtime libraries: ${QEMU_DEPS[*]}"
+    $SUDO apt-get install -y -qq "${QEMU_DEPS[@]}" >/dev/null 2>&1 \
+      || { $SUDO apt-get update -qq >/dev/null && $SUDO apt-get install -y -qq "${QEMU_DEPS[@]}" >/dev/null; }
   fi
+  [[ -z "$(missing_libs)" ]] || die "QEMU is missing libraries: $(missing_libs | tr '\n' ' ')(Debian/Ubuntu: apt-get install ${QEMU_DEPS[*]})"
 fi
 
 if [[ "${QEMU_SKIP_BUILD:-}" != "1" ]]; then
