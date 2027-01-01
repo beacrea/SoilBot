@@ -153,11 +153,12 @@ Mapping: `thirstyAbove = min`, `tooWetAbove = max`, `happyAbove = min + 25 % of 
 
 ## Simulation
 
-Three layers, each catching different bugs:
+Four layers, each catching different bugs. **In Claude Code cloud sessions, use 1 and 2** (`make e2e`, `make qemu`); Wokwi needs a WebSocket, which cloud sessions can't open, so run 3 from Claude Code on your own computer.
 
 1. **Host simulator (open source, no hardware).** `sim/soilbot-host.yaml` compiles the real zone packages for Linux with ESPHome's [host platform](https://esphome.io/components/host/). Sliders replace the ADC and the LCD is mirrored as text. `tools/sim_dashboard.py` serves the browser GUI above (ESPHome's `web_server` isn't available on host, so the dashboard uses the native API). `tests/e2e` drives the same build in CI.
-2. **Hardware simulator.** [`sim/hw/`](sim/hw/) holds an ESP32-S3 + LCD2004 + slide-pot circuit (`diagram.json`), `wokwi.toml` and scenarios that run the actual firmware image. Open `sim/hw` with the [Wokwi VS Code extension](https://docs.wokwi.com/vscode/getting-started) after `esphome compile sim/hw/soilbot-hwsim.yaml`. Wokwi is free for open-source and personal use; its core isn't open source.
-3. **Velxio** ([AGPLv3](https://github.com/davidmonterocrespo24/velxio), self-hostable) reads the same `wokwi.toml`, `diagram.json` and scenarios, so it's a drop-in alternative CI runner (`velxio/velxio-ci-action@v1`). Its CI needs a paid plan; the free plan has no CI minutes. Its 3D *Worlds* greenhouse (plants that droop or drown) is a great fit for testing pump logic later, though it appears to be a hosted feature rather than part of the self-hosted build. `tools/check_sim_portability.py` keeps `sim/hw` inside the subset both tools support.
+2. **ESP32-S3 in QEMU (open source, runs anywhere).** `make qemu` boots the *real* ESP32-S3 firmware in [Espressif's QEMU](https://github.com/espressif/qemu) (pinned, checksum-verified, downloaded to `.cache/qemu` on first use). QEMU doesn't emulate the S3's ADC, so [`sim/qemu/soilbot-qemu.yaml`](sim/qemu/soilbot-qemu.yaml) swaps each zone's sensor for a scripted mV sequence. The run passes when the firmware boots exactly once (no crash or watchdog loop) and every zone logs all four bands. There's no I²C device in QEMU, so the LCD is reported as failed and skipped; LCD content is covered by layers 1 and 3. Results: `build/qemu/serial.log`, `build/qemu/junit.xml`. Runs in GitHub Actions too.
+3. **Hardware simulator (Wokwi).** [`sim/hw/`](sim/hw/) holds an ESP32-S3 + LCD2004 + slide-pot circuit (`diagram.json`), `wokwi.toml` and scenarios that run the actual firmware image. Open `sim/hw` with the [Wokwi VS Code extension](https://docs.wokwi.com/vscode/getting-started) after `esphome compile sim/hw/soilbot-hwsim.yaml`. Wokwi is free for open-source and personal use; its core isn't open source.
+4. **Velxio** ([AGPLv3](https://github.com/davidmonterocrespo24/velxio), self-hostable) reads the same `wokwi.toml`, `diagram.json` and scenarios, so it's a drop-in alternative CI runner (`velxio/velxio-ci-action@v1`). Its CI needs a paid plan; the free plan has no CI minutes. Its 3D *Worlds* greenhouse (plants that droop or drown) is a great fit for testing pump logic later, though it appears to be a hosted feature rather than part of the self-hosted build. `tools/check_sim_portability.py` keeps `sim/hw` inside the subset both tools support.
 
 *Not yet:* SimulIDE (ESP32 support is experimental: GPIO/I2C only) and Renode (ESP32-S3 peripherals would need custom models).
 
@@ -175,14 +176,18 @@ Everything has a `make` target, so any build system can run it:
 | `make config` | `esphome config` for device, host-sim and hardware-sim configs |
 | `make e2e` | build the host sim + end-to-end tests |
 | `make firmware` | compile ESP32-S3 device and hardware-sim firmware |
-| `make hwsim` | Wokwi hardware-sim scenarios (see below) |
-| `make ci` | all of the above in order; `hwsim` reuses the firmware from `firmware` |
+| `make qemu` | boot the real ESP32-S3 firmware in QEMU; all zones through all bands |
+| `make hwsim` | Wokwi hardware-sim scenarios (see below; not in Claude Code cloud sessions) |
+| `make ci` | check, test, config, e2e, firmware, qemu; add `HWSIM=1` to include Wokwi |
 
 Plant library commands (`python tools/profiles.py lint [--fix] | generate | check | list`) are covered under [Plant library](#plant-library).
 
 GitHub Actions (`.github/workflows/ci.yml`) runs everything except `hwsim` and attaches the firmware images (`firmware.factory.bin` for USB, `firmware.ota.bin` for OTA) to each run. The hardware-sim scenarios run in your own builds instead. Layout and conventions for contributors and coding agents: [AGENTS.md](AGENTS.md).
 
-### Hardware-sim in your builds (Wokwi)
+### Wokwi hardware-sim (from your own computer or build agents)
+
+Run this from Claude Code on your computer, or from a build agent with direct internet. Claude Code **cloud** sessions can't run it: their proxy doesn't support WebSockets, which is how `wokwi-cli` talks to Wokwi. Storing the token there doesn't change that. On your computer, set `WOKWI_CLI_TOKEN` as a normal environment variable.
+
 
 `make hwsim` (which calls [`scripts/hwsim.sh`](scripts/hwsim.sh)) first runs token-free checks (portability and `wokwi-cli lint`, which validates every part and pin in `diagram.json`), then compiles `sim/hw/soilbot-hwsim.yaml`, boots the image in Wokwi and runs every `sim/hw/scenarios/*.scenario.yaml`. It writes results to `build/hwsim/`: `junit.xml` for your CI's test report, plus each scenario's CLI log, serial log and screenshots (e.g. `bands-lcd-great.png`). Exit codes: `0` passed, `1` a scenario failed or timed out, `2` setup problem (missing token, CLI or image).
 

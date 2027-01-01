@@ -1,0 +1,43 @@
+# Real ESP32-S3 firmware for Espressif QEMU: same packages as the device minus
+# networking and the ADC (scripted mV instead). Run: scripts/qemu.sh (make qemu).
+# Default calibration 2700/1300 mV, default plant 87/65/50:
+#   2970 mV -> 0 % DRY, 1914 -> 56 % NEED_WATER, 1650 -> 75 % GREAT, 990 -> 100 % TOO_WET
+substitutions:
+  root: "../.."
+
+esphome:
+  name: soilbot-qemu
+
+packages:
+  common: !include ../../packages/common.yaml
+  hardware: !include ../../packages/hardware.yaml
+
+  zone1: !include
+    file: ../../packages/zone.yaml
+    vars: {zone_id: z1, zone_index: 0, zone_name: "Zone 1"}
+  zone1_source: !include
+    file: zone-source-scripted.yaml
+    vars: {zone_id: z1, zone_name: "Zone 1", seq: "2970, 1914, 1650, 990"}
+
+  zone2: !include
+    file: ../../packages/zone.yaml
+    vars: {zone_id: z2, zone_index: 1, zone_name: "Zone 2"}
+  zone2_source: !include
+    file: zone-source-scripted.yaml
+    vars: {zone_id: z2, zone_name: "Zone 2", seq: "990, 1650, 1914, 2970"}
+
+# QEMU doesn't emulate BBPLL recalibration, which the USB-Serial-JTAG connection
+# monitor requests at boot; the firmware then spins forever. ESPHome's logger forces
+# that console on whenever it logs to a UART, so here the logger's own serial output
+# is off (baud_rate: 0) and messages are forwarded to the UART0 console instead.
+# The real device is unchanged.
+logger:
+  hardware_uart: UART0   # console stays on UART0 (the S3 default would be USB-Serial-JTAG)
+  baud_rate: 0
+  level: INFO
+  on_message:
+    - level: INFO   # on_message defaults to WARN
+      then:
+        - lambda: |-
+            printf("[%s] %s\n", tag, message);
+            fflush(stdout);

@@ -21,6 +21,7 @@ Ownership: **ESPHome YAML owns hardware**, **`src/soilbot/*.h` owns logic** (pur
 | `tools/profiles.py` | `lint [--fix]`, `generate`, `check`, `list`, `import-openplantbook` |
 | `tools/check_config.py`, `tools/check_sim_portability.py` | zone/pin rules; Wokwi/Velxio subset |
 | `sim/soilbot-host.yaml` + `tools/sim_dashboard.py` | ESPHome host build + browser GUI |
+| `sim/qemu/` + `scripts/qemu.sh` | real ESP32-S3 firmware in Espressif QEMU, scripted sensors (`make qemu`) |
 | `sim/hw/` | Wokwi/Velxio hardware-sim assets; run by `scripts/hwsim.sh` (`make hwsim`) |
 | `Makefile`, `scripts/`, `docker/hwsim.Dockerfile` | build-system-agnostic entry points + toolchain image |
 | `tests/native`, `tests/e2e`, `tools/test_profiles.py` | C++, host-sim, Python tests |
@@ -35,15 +36,16 @@ python -m unittest discover -s tools -p 'test_*.py'
 python tools/check_config.py && python tools/check_sim_portability.py
 for t in bands zones; do g++ -std=c++17 -Wall -Wextra -Werror -I src -I generated tests/native/test_$t.cpp -o /tmp/t_$t && /tmp/t_$t; done
 cp -n secrets.example.yaml secrets.yaml
-esphome config soilbot.yaml            # also sim/soilbot-host.yaml, sim/hw/soilbot-hwsim.yaml
+esphome config soilbot.yaml            # also sim/soilbot-host.yaml, sim/hw/soilbot-hwsim.yaml, sim/qemu/soilbot-qemu.yaml
 esphome compile sim/soilbot-host.yaml && python -m unittest discover -s tests/e2e -p 'test_*.py'
 esphome compile soilbot.yaml           # needs dl.espressif.com; may be blocked in sandboxes (CI runs it)
+make qemu                              # real ESP32-S3 firmware in QEMU: boots once, every zone hits all 4 bands
 make ci                                # all of the above; `make help` lists targets
-make hwsim                             # Wokwi scenarios: needs WOKWI_CLI_TOKEN + wokwi-cli; runs in our own builds, NOT GitHub Actions
+make hwsim                             # Wokwi: WOKWI_CLI_TOKEN + wokwi-cli, direct internet. NOT possible in Claude Code cloud sessions (proxy blocks WebSockets): don't try to work around it
 ```
 
 ## Done means
-lint + `check` + Python tests + native tests + `check_config` + portability + `esphome config` (all 3) + host-sim e2e all green. If you could not run the ESP32 compile, Wokwi, or anything on hardware, **say so explicitly**. Never claim wiring, flashing or calibration was verified.
+lint + `check` + Python tests + native tests + `check_config` + portability + `esphome config` (all 4) + host-sim e2e + `make qemu` all green. If you could not run the ESP32 compile, QEMU, Wokwi, or anything on hardware, **say so explicitly**. Never claim wiring, flashing or calibration was verified.
 
 ## Safety invariants (never violate)
 - Any relay/valve/pump switch uses `restore_mode: ALWAYS_OFF`.
@@ -63,5 +65,6 @@ Import only via `tools/profiles.py import-openplantbook` with `OPB_CLIENT_ID`/`O
 ## Code rules
 - Keep `bands.h`/`zones.h` dependency-free and covered by `tests/native`; keep YAML lambdas thin.
 - Any new entity/behaviour in `packages/` must be exercised in `tests/e2e/test_host_sim.py`; hardware-only parts need a host-sim stand-in (see `sim/zone-source-host.yaml`, `sim/lcd-mirror.yaml`).
+- QEMU quirks (keep in `sim/qemu/` only): no ADC model (scripted sensors), no BBPLL recalibration (USB-Serial-JTAG console must stay off: `logger: hardware_uart: UART0, baud_rate: 0` + `on_message` printf), no I2C devices (LCD marked failed).
 - Keep `sim/hw/` in the Wokwi/Velxio common subset: no custom chips, no screenshot `compare-with`, `firmware` not `elf`.
 - Log line format `z<N> <BAND> <Plant> <mV>mV <pct>%` is an interface (scenarios + e2e match on it).

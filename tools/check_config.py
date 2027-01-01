@@ -14,7 +14,7 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
-CONFIGS = ["soilbot.yaml", "sim/soilbot-host.yaml", "sim/hw/soilbot-hwsim.yaml"]
+CONFIGS = ["soilbot.yaml", "sim/soilbot-host.yaml", "sim/hw/soilbot-hwsim.yaml", "sim/qemu/soilbot-qemu.yaml"]
 ALLOWED_ADC = {f"GPIO{n}" for n in (1, 2, 4, 5, 6, 7, 8, 9, 10)}
 MAX_ZONES = 8
 
