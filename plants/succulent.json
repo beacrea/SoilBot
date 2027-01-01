@@ -1,0 +1,14 @@
+{
+  "$schema": "../schema/plant.schema.json",
+  "id": "succulent",
+  "name": "Succulent",
+  "category": "succulent",
+  "aliases": [
+    "succulents"
+  ],
+  "tooWetAbove": 70,
+  "happyAbove": 40,
+  "thirstyAbove": 20,
+  "estimate": true,
+  "source": "estimate"
+}

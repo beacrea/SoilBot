@@ -1,0 +1,15 @@
+{
+  "$schema": "../schema/plant.schema.json",
+  "id": "monstera",
+  "name": "Monstera",
+  "scientificName": "Monstera deliciosa",
+  "category": "aroid",
+  "aliases": [
+    "swiss cheese plant"
+  ],
+  "tooWetAbove": 85,
+  "happyAbove": 60,
+  "thirstyAbove": 40,
+  "estimate": true,
+  "source": "estimate"
+}

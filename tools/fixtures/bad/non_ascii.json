@@ -1,0 +1,11 @@
+{
+  "$schema": "../schema/plant.schema.json",
+  "id": "non_ascii",
+  "name": "Monst\u00e8re",
+  "category": "general",
+  "tooWetAbove": 85,
+  "happyAbove": 60,
+  "thirstyAbove": 40,
+  "estimate": true,
+  "source": "estimate"
+}

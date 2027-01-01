@@ -1,0 +1,16 @@
+{
+  "$schema": "../schema/plant.schema.json",
+  "id": "pothos",
+  "name": "Pothos",
+  "scientificName": "Epipremnum aureum",
+  "category": "aroid",
+  "aliases": [
+    "devil's ivy",
+    "golden pothos"
+  ],
+  "tooWetAbove": 85,
+  "happyAbove": 60,
+  "thirstyAbove": 40,
+  "estimate": true,
+  "source": "estimate"
+}

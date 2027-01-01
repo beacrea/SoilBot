@@ -1,0 +1,12 @@
+{
+  "$schema": "../schema/plant.schema.json",
+  "id": "tomato",
+  "name": "Tomato",
+  "scientificName": "Solanum lycopersicum",
+  "category": "vegetable",
+  "tooWetAbove": 88,
+  "happyAbove": 65,
+  "thirstyAbove": 45,
+  "estimate": true,
+  "source": "estimate"
+}

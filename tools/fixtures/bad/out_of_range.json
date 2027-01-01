@@ -1,0 +1,11 @@
+{
+  "$schema": "../schema/plant.schema.json",
+  "id": "out_of_range",
+  "name": "Bad Plant",
+  "category": "general",
+  "tooWetAbove": 120,
+  "happyAbove": 60,
+  "thirstyAbove": 40,
+  "estimate": true,
+  "source": "estimate"
+}

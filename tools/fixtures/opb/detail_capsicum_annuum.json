@@ -1,0 +1,10 @@
+{
+  "pid": "capsicum annuum",
+  "display_pid": "Capsicum annuum",
+  "alias": "chili pepper, bell pepper; Paprika",
+  "category": "Solanaceae",
+  "min_soil_moist": 20,
+  "max_soil_moist": 65,
+  "min_temp": 15,
+  "max_temp": 35
+}

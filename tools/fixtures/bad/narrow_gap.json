@@ -1,0 +1,11 @@
+{
+  "$schema": "../schema/plant.schema.json",
+  "id": "narrow_gap",
+  "name": "Bad Plant",
+  "category": "general",
+  "tooWetAbove": 85,
+  "happyAbove": 43,
+  "thirstyAbove": 40,
+  "estimate": true,
+  "source": "estimate"
+}
