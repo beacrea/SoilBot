@@ -180,11 +180,11 @@ Everything has a `make` target, so any build system can run it:
 
 Plant library commands (`python tools/profiles.py lint [--fix] | generate | check | list`) are covered under [Plant library](#plant-library).
 
-GitHub Actions (`.github/workflows/ci.yml`) runs everything except `hwsim` and attaches the firmware images (`firmware.factory.bin` for USB, `soilbot.bin` for OTA) to each run. The hardware-sim scenarios run in your own builds instead. Layout and conventions for contributors and coding agents: [AGENTS.md](AGENTS.md).
+GitHub Actions (`.github/workflows/ci.yml`) runs everything except `hwsim` and attaches the firmware images (`firmware.factory.bin` for USB, `firmware.ota.bin` for OTA) to each run. The hardware-sim scenarios run in your own builds instead. Layout and conventions for contributors and coding agents: [AGENTS.md](AGENTS.md).
 
 ### Hardware-sim in your builds (Wokwi)
 
-`make hwsim` (which calls [`scripts/hwsim.sh`](scripts/hwsim.sh)) compiles `sim/hw/soilbot-hwsim.yaml`, boots the image in Wokwi and runs every `sim/hw/scenarios/*.scenario.yaml`. It writes results to `build/hwsim/`: `junit.xml` for your CI's test report, plus each scenario's CLI log, serial log and screenshots (e.g. `bands-lcd-great.png`). Exit codes: `0` passed, `1` a scenario failed or timed out, `2` setup problem (missing token, CLI or image).
+`make hwsim` (which calls [`scripts/hwsim.sh`](scripts/hwsim.sh)) first runs token-free checks (portability and `wokwi-cli lint`, which validates every part and pin in `diagram.json`), then compiles `sim/hw/soilbot-hwsim.yaml`, boots the image in Wokwi and runs every `sim/hw/scenarios/*.scenario.yaml`. It writes results to `build/hwsim/`: `junit.xml` for your CI's test report, plus each scenario's CLI log, serial log and screenshots (e.g. `bands-lcd-great.png`). Exit codes: `0` passed, `1` a scenario failed or timed out, `2` setup problem (missing token, CLI or image).
 
 **One-time setup**
 1. Sign in at [wokwi.com](https://wokwi.com), open the [CI dashboard](https://wokwi.com/dashboard/ci), create a CI token and copy it (it's shown once).
@@ -192,7 +192,7 @@ GitHub Actions (`.github/workflows/ci.yml`) runs everything except `hwsim` and a
 3. Give build agents the toolchain, either way:
    - **Docker (recommended):** `docker build -f docker/hwsim.Dockerfile -t soilbot-ci .` gives you Python deps, `make`, `g++` and a pinned `wokwi-cli` release. Run with `docker run --rm -e WOKWI_CLI_TOKEN -v "$PWD:/src" -w /src soilbot-ci make hwsim`, and mount a volume at `/root/.cache/esphome` so the ESP-IDF toolchain is downloaded once.
    - **Bare agents:** `make setup`, then put the `wokwi-cli` binary from [its releases](https://github.com/wokwi/wokwi-cli/releases) on `PATH` (or point `WOKWI_CLI` at it).
-4. Agents need outbound HTTPS to `wokwi.com` (simulation) plus, for the firmware build, `github.com` and `dl.espressif.com` (ESP-IDF toolchain).
+4. Agents need **direct** outbound HTTPS to `wokwi.com` (simulation; `wokwi-cli` doesn't support HTTP proxies) plus, for the firmware build, `github.com`, `dl.espressif.com`, `components.espressif.com` and `components-file.espressif.com` (ESP-IDF toolchain and components).
 
 **Pipeline step** (pseudo-config; adapt to your system):
 ```sh

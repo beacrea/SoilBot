@@ -73,9 +73,9 @@ jobs:
         with:
           name: firmware
           # ESP-IDF builds land in .esphome/build/<name>/build/. factory = full flash image
-          # (USB), <name>.bin = app image (OTA upload).
+          # (USB), ota = app image (OTA upload).
           path: |
             .esphome/build/soilbot/build/firmware.factory.bin
-            .esphome/build/soilbot/build/soilbot.bin
+            .esphome/build/soilbot/build/firmware.ota.bin
             sim/hw/.esphome/build/soilbot-hwsim/build/firmware.factory.bin
           if-no-files-found: error

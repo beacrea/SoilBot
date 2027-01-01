@@ -28,16 +28,19 @@ OUT="${HWSIM_OUT:-build/hwsim}"
 
 die() { echo "hwsim: $*" >&2; exit 2; }
 
+command -v "$WOKWI_CLI" >/dev/null || die "'$WOKWI_CLI' not found: see docker/hwsim.Dockerfile or README 'Hardware-sim in your builds'"
+
+# Token-free checks first, so even skipped builds catch broken wiring or scenarios.
+"$PYTHON" tools/check_sim_portability.py
+"$WOKWI_CLI" lint "$PROJECT"   # validates part types and every pin name in diagram.json
+
 if [[ -z "${WOKWI_CLI_TOKEN:-}" ]]; then
   if [[ "${HWSIM_ALLOW_SKIP:-}" == "1" ]]; then
-    echo "hwsim: WOKWI_CLI_TOKEN not set; skipping (HWSIM_ALLOW_SKIP=1)"
+    echo "hwsim: WOKWI_CLI_TOKEN not set; diagram checks passed, simulation skipped (HWSIM_ALLOW_SKIP=1)"
     exit 0
   fi
   die "WOKWI_CLI_TOKEN not set (create one at https://wokwi.com/dashboard/ci; or HWSIM_ALLOW_SKIP=1)"
 fi
-command -v "$WOKWI_CLI" >/dev/null || die "'$WOKWI_CLI' not found: see docker/hwsim.Dockerfile or README 'Hardware-sim in your builds'"
-
-"$PYTHON" tools/check_sim_portability.py
 
 if [[ "${HWSIM_SKIP_BUILD:-}" != "1" ]]; then
   "$ESPHOME" compile "$PROJECT/soilbot-hwsim.yaml"

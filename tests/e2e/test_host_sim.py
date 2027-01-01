@@ -83,8 +83,8 @@ class TestBands(SimTestCase):
         await s.select("Zone 1 plant", "Pothos")
         await s.wait_eq("Zone 1 status", "Too much water!")
         await asyncio.sleep(2.5)
-        self.assertEqual(s.value("Zone 2 status"), "Dry as bones!")
-        self.assertEqual(s.value("Zone 2 plant"), "Default")
+        await s.wait_eq("Zone 2 status", "Dry as bones!", timeout=3)
+        await s.wait_eq("Zone 2 plant", "Default", timeout=3)
 
     async def test_readings_clamp(self):
         s = self.sim
@@ -122,7 +122,8 @@ class TestCalibration(SimTestCase):
         await self.restart()
         await self.sim.wait_eq("Zone 2 plant", "Snake Plant")
         await self.sim.wait_for("Zone 2 dry mV", lambda v: abs(v - 2950) < 1)
-        self.assertEqual(self.sim.value("Zone 1 plant"), "Default")
+        # states arrive asynchronously after reconnect: wait, don't read once
+        await self.sim.wait_eq("Zone 1 plant", "Default")
 
 
 class TestLcdMirrorAndLogs(SimTestCase):
