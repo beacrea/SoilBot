@@ -1,0 +1,18 @@
+# Slide-pot stands in for a capacitive sensor: position p -> 3.3*p V. Default
+# calibration is dry 2700 mV / wet 1300 mV, default plant 87/65/50.
+# Portable subset only (Wokwi + Velxio): delay, wait-serial, write-serial,
+# set-control, expect-pin, take-screenshot with save-to.
+name: Zone 1 status follows the sensor through all four bands
+version: 1
+author: SoilBot
+steps:
+  - wait-serial: "z1 DRY"            # pots start at 0.9 (~2970 mV) -> 0 %
+  - set-control: {part-id: pot1, control: position, value: 0.58}   # ~1914 mV, ~56 %
+  - wait-serial: "z1 NEED_WATER"
+  - set-control: {part-id: pot1, control: position, value: 0.50}   # ~1650 mV, ~75 %
+  - wait-serial: "z1 GREAT"
+  - take-screenshot: {part-id: lcd1, save-to: lcd-great.png}
+  - set-control: {part-id: pot1, control: position, value: 0.30}   # ~990 mV -> 100 %
+  - wait-serial: "z1 TOO_WET"
+  - set-control: {part-id: pot1, control: position, value: 0.90}
+  - wait-serial: "z1 DRY"

@@ -27,23 +27,26 @@
 // we'll use a digital pin to power the sensor. This will
 // prevent corrosion of the sensor as it sits in the soil.
 
-// Declare a variable for the soil moisture sensor
-int soilPin = A0;
+const uint8_t soilPin   = A0;
+const uint8_t soilPower = 7;
 
-// Variable for Soil moisture Power
-int soilPower = 7;
-
-// Set initial moisture value
+// Last averaged reading (0-1023)
 int moistureVal = 0;
-
-// Sets initial message
-String valueMessage = "";
 
 /********************************************************
  Calibration
  *******************************************************/
-int moistureCeiling = 870;
-int moistureFloor = 500;
+// Bands: > ceiling = overwatered, (thirsty, ceiling] = happy,
+// (floor, thirsty] = needs water, <= floor = bone dry.
+const int moistureCeiling = 870;
+const int moistureThirsty = moistureCeiling * 3 / 4; // 652
+const int moistureFloor   = 500;
+
+// Readings averaged per measurement to smooth ADC/sensor noise
+const uint8_t SAMPLE_COUNT = 8;
+
+// 15 min between readings
+const unsigned long READ_INTERVAL_MS = 15UL * 60UL * 1000UL;
 
 // Initialise the LCD
 LiquidCrystal_I2C      lcd(I2C_ADDR, En_pin, Rw_pin, Rs_pin, D4_pin, D5_pin, D6_pin, D7_pin);
@@ -168,13 +171,13 @@ void setup()
   Serial.begin(9600); // Open serial over USB
   delay(500); // Wait for display to boot up
 
-  pinMode(soilPower, OUTPUT); // Set D7 as an OUTPUT
-  digitalWrite(soilPower, LOW); // Set to LOW so no power is flowing through the sensor
+  pinMode(soilPower, OUTPUT);
+  digitalWrite(soilPower, LOW); // Sensor unpowered between reads
 
-  // Define the LCD as 16 column by 2 rows
-  lcd.begin (20, 4);
+  lcd.begin(20, 4);
 
-  // Create custom character
+  // HD44780 has 8 CGRAM slots (0-7). Codes 8-15 mirror 0-7, so bone goes
+  // in slot 0 and is drawn via code 8 (lcd.write(0) is ambiguous in C++).
   lcd.createChar(1, heart);
   lcd.createChar(2, glassLow);
   lcd.createChar(3, flower);
@@ -182,7 +185,7 @@ void setup()
   lcd.createChar(5, drop);
   lcd.createChar(6, cactus);
   lcd.createChar(7, smile);
-  lcd.createChar(8, bone);
+  lcd.createChar(0, bone);
 
   // Switch on the backlight
   lcd.setBacklightPin(BACKLIGHT_PIN, POSITIVE);
@@ -194,7 +197,7 @@ void setup()
     lcd.write(4);
   }
 
-  // Goto first column (column 0) and second line (Line 0)
+  // Second line
   lcd.setCursor(0, 1);
   lcd.print("SoilBot is online ");
   lcd.write(1);
@@ -221,19 +224,6 @@ void setup()
  *******************************************************/
 void loop()
 {
-  // Here we are declaring a string, which are lines of words,
-  // and we want DisplayWords to be the words displayed on
-  // the LCD screen, which will change based on whether the soil
-  // wet or dry based on our threshold values above.
-  String DisplayWords;
-
-  // We need to set up a pin to get the value that the soil
-  // moisture sensor is outputting, so sensorValue will get the
-  // analog value from the sensor pin A0 on the redboard that we
-  // set up earlier.
-
-  int sensorValue;
-
   // Animation
   runAnimation();
   delay(2000);
@@ -261,8 +251,7 @@ void loop()
   Serial.print("Soil Moisture: ");
   Serial.println(moistureVal);
   
-  // Delay until next reading. Set for 15 min.
-  delay(900000);
+  delay(READ_INTERVAL_MS);
 }
 
 
@@ -323,55 +312,45 @@ void runAnimation() {
  *******************************************************/
 int readSoil()
 {
-  // Reset moisture
-  moistureVal = 0;
-  
-  // Turn D7 "On"
   digitalWrite(soilPower, HIGH);
+  delay(10); // Let the sensor settle
 
-  // Wait 10 milliseconds
-  delay(10);
+  long total = 0;
+  for (uint8_t i = 0; i < SAMPLE_COUNT; i++) {
+    total += analogRead(soilPin);
+    delay(2);
+  }
 
-  // Read the SIG value form sensor
-  moistureVal = analogRead(soilPin);
-
-  // Turn D7 "Off"
   digitalWrite(soilPower, LOW);
 
-  // Send current moisture value
+  moistureVal = total / SAMPLE_COUNT;
   return moistureVal;
 }
 
 /********************************************************
  Result Synthesis
  *******************************************************/
-String translateValue() {
+void translateValue() {
   if (moistureVal > moistureCeiling) {
-    lcd.write(5);
-    lcd.write(5);
-    lcd.write(5);
-    lcd.print(" ");
-    lcd.print("Too much water!");
+    writeRepeated(5, 3);
+    lcd.print(" Too much water!");
   }
-  else if (moistureVal < moistureCeiling && moistureVal > (moistureCeiling*0.75)) {
-    lcd.write(3);
-    lcd.write(3);
-    lcd.write(3);
-    lcd.print(" ");
-    lcd.print("Doing great");
+  else if (moistureVal > moistureThirsty) {
+    writeRepeated(3, 3);
+    lcd.print(" Doing great");
   }
-  else if (moistureVal <= moistureFloor && moistureVal > (moistureFloor)) {
-    lcd.write(2);
-    lcd.write(2);
-    lcd.write(2);
-    lcd.print(" ");
-    lcd.print("Need some water");
+  else if (moistureVal > moistureFloor) {
+    writeRepeated(2, 3);
+    lcd.print(" Need some water");
   }
   else {
-    lcd.write(8);
-    lcd.write(8);
-    lcd.write(8);
+    writeRepeated(8, 3);
     lcd.print(" Dry as bones!");
   }
-  return valueMessage;
+}
+
+void writeRepeated(uint8_t glyph, uint8_t count) {
+  for (uint8_t i = 0; i < count; i++) {
+    lcd.write(glyph);
+  }
 }

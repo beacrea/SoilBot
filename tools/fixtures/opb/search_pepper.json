@@ -1,0 +1,17 @@
+{
+  "count": 2,
+  "results": [
+    {
+      "pid": "capsicum annuum",
+      "display_pid": "Capsicum annuum",
+      "alias": "chili pepper",
+      "category": "Solanaceae"
+    },
+    {
+      "pid": "capsicum chinense",
+      "display_pid": "Capsicum chinense",
+      "alias": "habanero",
+      "category": "Solanaceae"
+    }
+  ]
+}

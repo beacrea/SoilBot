@@ -1,0 +1,15 @@
+{
+  "$schema": "../schema/plant.schema.json",
+  "id": "peace_lily",
+  "name": "Peace Lily",
+  "scientificName": "Spathiphyllum wallisii",
+  "category": "tropical",
+  "aliases": [
+    "spathiphyllum"
+  ],
+  "tooWetAbove": 90,
+  "happyAbove": 70,
+  "thirstyAbove": 50,
+  "estimate": true,
+  "source": "estimate"
+}

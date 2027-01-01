@@ -1,0 +1,37 @@
+# ESP32-S3 board + I2C 20x4 LCD (no networking: see network.yaml).
+# Pins: I2C on GPIO17/18 keeps all of ADC1 (GPIO1-10) free for sensors.
+esp32:
+  board: esp32-s3-devkitc-1
+  framework:
+    type: esp-idf
+
+i2c:
+  sda: GPIO17
+  scl: GPIO18
+  frequency: 100kHz
+
+display:
+  - platform: lcd_pcf8574
+    id: lcd
+    dimensions: 20x4
+    address: 0x27
+    update_interval: 1s
+    # Glyphs from the v1 sketch. Positions must match soilbot::Glyph (slot 0 unused:
+    # it can't be printed from a C string).
+    user_characters:
+      - position: 1   # drop: too wet
+        data: [4, 4, 14, 14, 31, 31, 14, 0]
+      - position: 2   # flower: doing great
+        data: [10, 14, 31, 14, 4, 4, 14, 14]
+      - position: 3   # low glass: needs water
+        data: [0, 10, 10, 10, 10, 14, 14, 0]
+      - position: 4   # bone: dry as bones
+        data: [0, 10, 14, 4, 4, 14, 10, 0]
+      - position: 5   # heart
+        data: [0, 0, 10, 31, 14, 4, 0, 0]
+      - position: 6   # sun
+        data: [21, 14, 27, 14, 21, 0, 0, 0]
+    lambda: |-
+      char rows[soilbot::LCD_ROWS][soilbot::LCD_COLS + 1];
+      soilbot::render_lcd(soilbot::registry(), rows);
+      for (int r = 0; r < soilbot::LCD_ROWS; r++) it.print(0, r, rows[r]);

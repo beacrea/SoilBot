@@ -1,0 +1,10 @@
+# Zones are independent: moving zone 2's sensor never touches zone 1.
+name: Zone 2 changes independently of zone 1
+version: 1
+author: SoilBot
+steps:
+  - wait-serial: "z2 DRY"
+  - set-control: {part-id: pot2, control: position, value: 0.30}
+  - wait-serial: "z2 TOO_WET"
+  - set-control: {part-id: pot1, control: position, value: 0.50}
+  - wait-serial: "z1 GREAT"

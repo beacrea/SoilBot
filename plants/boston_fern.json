@@ -1,0 +1,15 @@
+{
+  "$schema": "../schema/plant.schema.json",
+  "id": "boston_fern",
+  "name": "Boston Fern",
+  "scientificName": "Nephrolepis exaltata",
+  "category": "fern",
+  "aliases": [
+    "sword fern"
+  ],
+  "tooWetAbove": 92,
+  "happyAbove": 75,
+  "thirstyAbove": 55,
+  "estimate": true,
+  "source": "estimate"
+}

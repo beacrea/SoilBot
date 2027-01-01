@@ -1,0 +1,10 @@
+# ESPHome
+secrets.yaml
+.esphome/
+/sim/**/.esphome/
+# local caches / build output
+.cache/
+__pycache__/
+*.pyc
+.venv/
+build/

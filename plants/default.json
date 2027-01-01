@@ -1,0 +1,12 @@
+{
+  "$schema": "../schema/plant.schema.json",
+  "id": "default",
+  "name": "Default",
+  "category": "general",
+  "tooWetAbove": 87,
+  "happyAbove": 65,
+  "thirstyAbove": 50,
+  "estimate": true,
+  "source": "bench",
+  "notes": "Bench-derived from the v1 resistive probe (raw 870/652/500 on a 0-1000 scale). Re-tune for capacitive sensors."
+}

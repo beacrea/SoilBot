@@ -1,0 +1,20 @@
+# Moisture source for real hardware: capacitive sensor on an ADC1 pin.
+# vars: zone_id, zone_name, adc_pin (GPIO1-10 except strapping GPIO3; ADC2 is unusable with wifi)
+sensor:
+  - platform: adc
+    id: ${zone_id}_mv
+    name: "${zone_name} sensor"
+    pin: ${adc_pin}
+    attenuation: 12db   # full 0-3.1 V range; sensors must be powered from 3.3 V
+    update_interval: 2s
+    unit_of_measurement: mV
+    accuracy_decimals: 0
+    entity_category: diagnostic
+    filters:
+      - multiply: 1000   # V -> mV
+      - median:
+          window_size: 5
+          send_every: 5
+      - sliding_window_moving_average:
+          window_size: 3
+          send_every: 1

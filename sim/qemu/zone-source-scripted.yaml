@@ -1,0 +1,16 @@
+# Moisture source for the QEMU build: Espressif's QEMU doesn't emulate the S3 ADC
+# (firmware busy-waits in ADC calibration), so each zone replays a scripted mV
+# sequence instead, one step every 6 s, looping.
+# vars: zone_id, zone_name, seq (comma-separated mV values)
+sensor:
+  - platform: template
+    id: ${zone_id}_mv
+    name: "${zone_name} sensor"
+    unit_of_measurement: mV
+    accuracy_decimals: 0
+    entity_category: diagnostic
+    update_interval: 1s
+    lambda: |-
+      static const float seq[] = {${seq}};
+      constexpr size_t n = sizeof(seq) / sizeof(seq[0]);
+      return seq[(millis() / 6000) % n];

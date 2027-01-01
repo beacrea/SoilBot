@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/beacrea/SoilBot/schema/plant.schema.json",
+  "title": "SoilBot plant profile",
+  "description": "Moisture bands for one plant, as percentages of a pot's calibrated dry (0 %) to wet (100 %) range. Cross-field rules (band order, gaps, unique ids/aliases) are enforced by tools/profiles.py lint.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "name", "category", "tooWetAbove", "happyAbove", "thirstyAbove", "estimate", "source"],
+  "properties": {
+    "$schema": {
+      "description": "Optional editor hint pointing at this schema.",
+      "type": "string"
+    },
+    "id": {
+      "description": "Stable slug; must equal the file name without .json. Used in firmware and the plant select.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{0,23}$"
+    },
+    "name": {
+      "description": "Display name on the 20x4 LCD, max 16 chars. Letters, digits, spaces and . ' - ( ) & + / only: the HD44780 ROM has no UTF-8, and symbols like ~ * ^ # @ $ are reserved as glyph stand-ins in the LCD mirror.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 16,
+      "pattern": "^[A-Za-z0-9 .'()&+/-]+$"
+    },
+    "scientificName": {
+      "description": "Botanical name, for humans and for matching OpenPlantbook records.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "category": {
+      "description": "Broad plant group; drives lint sanity warnings and `profiles.py list --category`.",
+      "enum": ["succulent", "cactus", "tropical", "fern", "aroid", "herb", "vegetable", "general"]
+    },
+    "aliases": {
+      "description": "Other names this plant is known by. Must be unique across the whole library.",
+      "type": "array",
+      "uniqueItems": true,
+      "maxItems": 16,
+      "items": {"type": "string", "minLength": 1, "maxLength": 64}
+    },
+    "tooWetAbove": {
+      "description": "Moisture % above which the plant is overwatered.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 99
+    },
+    "happyAbove": {
+      "description": "Moisture % above which the plant is doing great (up to tooWetAbove).",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 99
+    },
+    "thirstyAbove": {
+      "description": "Moisture % above which the plant merely needs water; at or below it is dry as bones.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 99
+    },
+    "estimate": {
+      "description": "true until the bands have been tuned against a real, calibrated pot.",
+      "type": "boolean"
+    },
+    "source": {
+      "description": "Where the bands came from: bench (measured on hardware), estimate (hand-picked), openplantbook (imported).",
+      "enum": ["bench", "estimate", "openplantbook"]
+    },
+    "sourceRef": {
+      "description": "Identifier in the source, e.g. the OpenPlantbook pid.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "sourceMinMoist": {
+      "description": "Raw min_soil_moist from the source, kept so the band mapping can be re-run.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "sourceMaxMoist": {
+      "description": "Raw max_soil_moist from the source, kept so the band mapping can be re-run.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "notes": {
+      "description": "Free text for humans. Not compiled into firmware.",
+      "type": "string",
+      "maxLength": 500
+    }
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"source": {"const": "openplantbook"}}, "required": ["source"]},
+      "then": {"required": ["sourceRef", "sourceMinMoist", "sourceMaxMoist"]}
+    }
+  ]
+}

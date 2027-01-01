@@ -1,0 +1,15 @@
+{
+  "$schema": "../schema/plant.schema.json",
+  "id": "cactus",
+  "name": "Cactus",
+  "scientificName": "Cactaceae",
+  "category": "cactus",
+  "aliases": [
+    "cacti"
+  ],
+  "tooWetAbove": 65,
+  "happyAbove": 35,
+  "thirstyAbove": 15,
+  "estimate": true,
+  "source": "estimate"
+}

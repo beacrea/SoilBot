@@ -1,0 +1,16 @@
+{
+  "$schema": "../schema/plant.schema.json",
+  "id": "my_plant",
+  "name": "My Plant",
+  "scientificName": "Genus species",
+  "category": "general",
+  "aliases": [
+    "common name"
+  ],
+  "tooWetAbove": 85,
+  "happyAbove": 60,
+  "thirstyAbove": 40,
+  "estimate": true,
+  "source": "estimate",
+  "notes": "Copy to plants/<id>.json, rename id to match the file, tune bands after calibrating a pot, then run: python tools/profiles.py lint --fix && python tools/profiles.py generate"
+}

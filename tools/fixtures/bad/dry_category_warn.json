@@ -1,0 +1,11 @@
+{
+  "$schema": "../schema/plant.schema.json",
+  "id": "dry_category_warn",
+  "name": "Bad Plant",
+  "category": "cactus",
+  "tooWetAbove": 80,
+  "happyAbove": 60,
+  "thirstyAbove": 45,
+  "estimate": true,
+  "source": "estimate"
+}

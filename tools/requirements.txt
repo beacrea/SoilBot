@@ -1,0 +1,6 @@
+jsonschema>=4.18
+openplantbook-sdk>=0.6
+esphome>=2026.12
+aioesphomeapi
+aiohttp
+pyyaml
